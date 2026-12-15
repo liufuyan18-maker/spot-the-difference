@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harborlight — Spot the Difference</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", "Trebuchet MS", Verdana, sans-serif; background: #14202e; color: #f4ead8;
+         min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 14px 10px 18px; }
+  header { width: 1160px; max-width: 98vw; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  h1 { font-size: 30px; letter-spacing: .5px; color: #ffd98a; text-shadow: 0 2px 0 #7a4b12; }
+  h1 .sub { display: block; font-size: 13px; letter-spacing: 3px; color: #9fd8e8; text-shadow: none; font-weight: 600; }
+  .hud { margin-left: auto; display: flex; gap: 10px; align-items: stretch; }
+  .stat { background: #1e3147; border: 2px solid #33506e; border-radius: 12px; padding: 6px 16px; text-align: center; min-width: 104px; }
+  .stat .label { font-size: 11px; letter-spacing: 2px; color: #9fd8e8; font-weight: 700; }
+  .stat .value { font-size: 27px; font-weight: 800; line-height: 1.15; }
+  #remainingStat { background: #6e2b1e; border-color: #c65a3a; }
+  #remainingStat .value { color: #ffe9b0; }
+  #timerWrap { width: 1160px; max-width: 98vw; height: 14px; background: #1e3147; border: 2px solid #33506e;
+               border-radius: 8px; margin: 12px 0 4px; overflow: hidden; }
+  #timerBar { height: 100%; width: 100%; background: linear-gradient(90deg, #57c785, #ffd98a); transition: width .2s linear; }
+  #timerBar.low { background: linear-gradient(90deg, #e0533a, #f2994a); }
+  #levelLine { width: 1160px; max-width: 98vw; display: flex; justify-content: space-between; align-items: center; margin: 6px 0 8px; }
+  #levelName { font-size: 19px; font-weight: 700; color: #cfe8f2; }
+  #message { font-size: 16px; color: #ffd98a; font-weight: 600; min-height: 20px; }
+  #panels { display: flex; gap: 16px; }
+  .panel { position: relative; }
+  .panel canvas { display: block; border: 5px solid #f4ead8; border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.5);
+                  cursor: crosshair; background: #87b8d4; }
+  .panel .tag { position: absolute; top: 12px; left: 14px; background: rgba(20,32,46,.78); color: #ffe9b0;
+                font-size: 12px; font-weight: 800; letter-spacing: 2px; padding: 3px 10px; border-radius: 20px; }
+  footer { width: 1160px; max-width: 98vw; display: flex; gap: 12px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+  button { font: inherit; font-weight: 800; font-size: 16px; border: 0; border-radius: 12px; padding: 11px 22px;
+           cursor: pointer; background: #f2994a; color: #331c05; box-shadow: 0 4px 0 #a85f1d; }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #a85f1d; }
+  button.secondary { background: #33506e; color: #eaf4fa; box-shadow: 0 4px 0 #1b2c40; }
+  button:disabled { opacity: .45; cursor: default; transform: none; }
+  #help { margin-left: auto; font-size: 13.5px; color: #b9cfdd; line-height: 1.5; text-align: right; }
+  kbd { background: #1e3147; border: 1px solid #4a6a88; border-bottom-width: 3px; border-radius: 5px; padding: 0 6px; font-family: inherit; }
+  #overlay { position: fixed; inset: 0; background: rgba(10,18,28,.72); display: none; align-items: center; justify-content: center; z-index: 5; }
+  #overlay.show { display: flex; }
+  #card { background: #fdf6e3; color: #26313d; border-radius: 18px; padding: 34px 48px; text-align: center;
+          box-shadow: 0 24px 60px rgba(0,0,0,.55); max-width: 520px; }
+  #card h2 { font-size: 34px; color: #b3541e; margin-bottom: 10px; }
+  #card p { font-size: 17px; line-height: 1.55; margin-bottom: 20px; }
+  #card .big { font-size: 24px; font-weight: 800; }
+</style>
+</head>
+<body>
+<header>
+  <h1>HARBORLIGHT<span class="sub">SPOT THE DIFFERENCE</span></h1>
+  <div class="hud">
+    <div class="stat" id="remainingStat"><div class="label">REMAINING</div><div class="value" id="remaining">5</div></div>
+    <div class="stat"><div class="label">FOUND</div><div class="value" id="found">0 / 5</div></div>
+    <div class="stat"><div class="label">TIME</div><div class="value" id="clock">2:00</div></div>
+    <div class="stat"><div class="label">SCORE</div><div class="value" id="score">0</div></div>
+    <div class="stat"><div class="label">MISTAKES</div><div class="value" id="mistakes">0</div></div>
+  </div>
+</header>
+<div id="timerWrap"><div id="timerBar"></div></div>
+<div id="levelLine">
+  <div id="levelName">Level 1 · Harbor Dawn</div>
+  <div id="message">Click a difference on either picture.</div>
+</div>
+<main id="panels">
+  <div class="panel"><span class="tag">ORIGINAL</span><canvas id="left" width="560" height="420"></canvas></div>
+  <div class="panel"><span class="tag">CHANGED</span><canvas id="right" width="560" height="420"></canvas></div>
+</main>
+<footer>
+  <button id="hintBtn">💡 Hint (3)</button>
+  <button id="restartBtn" class="secondary">↻ Restart level</button>
+  <button id="soundBtn" class="secondary">🔊 Sound on</button>
+  <div id="help">Mouse: click a difference · Wrong click: −5 seconds<br>
+  Keyboard: <kbd>←↑↓→</kbd> move crosshair · <kbd>Enter</kbd> mark · <kbd>H</kbd> hint · <kbd>R</kbd> restart</div>
+</footer>
+<div id="overlay"><div id="card">
+  <h2 id="cardTitle">Level complete!</h2>
+  <p id="cardText"></p>
+  <button id="cardBtn">Next level →</button>
+</div></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
